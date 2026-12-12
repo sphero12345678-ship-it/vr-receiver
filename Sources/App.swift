@@ -17,7 +17,7 @@ final class Pipeline {
     init() {
         decoder.onFrame = { [renderer] pb in renderer.submit(pb) }
         receiver.onSample = { [decoder] sb in decoder.decode(sb) }
-        receiver.start()
+        _ = Debug.shared; receiver.start()
         pose.start()
     }
 }

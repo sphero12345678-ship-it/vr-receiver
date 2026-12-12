@@ -23,7 +23,7 @@ final class Receiver {
 
     private func receive(_ c: NWConnection) {
         c.receiveMessage { [weak self] data, _, _, err in
-            if let d = data { self?.feed(d) }
+            if let d = data { Debug.shared.inc("pkts"); self?.feed(d) }
             if err == nil { self?.receive(c) }
         }
     }
@@ -47,6 +47,7 @@ final class Receiver {
 
     private func handle(_ nal: [UInt8]) {
         guard let first = nal.first else { return }
+        Debug.shared.inc("nal\(first & 0x1F)")
         switch first & 0x1F {
         case 7: sps = nal; makeFormat()
         case 8: pps = nal; makeFormat()
@@ -66,7 +67,7 @@ final class Receiver {
                     allocator: nil, parameterSetCount: 2,
                     parameterSetPointers: ptrs, parameterSetSizes: sizes,
                     nalUnitHeaderLength: 4, formatDescriptionOut: &out)
-                fmt = out
+                fmt = out; Debug.shared.inc(out == nil ? "fmtFAIL" : "fmt")
             }
         }
     }
@@ -97,6 +98,6 @@ final class Receiver {
             sampleCount: 1, sampleTimingEntryCount: 0, sampleTimingArray: nil,
             sampleSizeEntryCount: 0, sampleSizeArray: nil, sampleBufferOut: &sb)
         guard let sb else { return }
-        onSample?(sb)
+        Debug.shared.inc("sb"); onSample?(sb)
     }
 }

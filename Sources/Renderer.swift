@@ -44,6 +44,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     func draw(in view: MTKView) {
+        Debug.shared.inc("draw")
         lock.lock(); let pb = latest; lock.unlock()
         guard let pb,
               let drawable = view.currentDrawable,
@@ -53,6 +54,7 @@ final class Renderer: NSObject, MTKViewDelegate {
               let cmd = queue.makeCommandBuffer(),
               let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else { return }
 
+        Debug.shared.inc("drawn")
         let size = view.drawableSize
         var u = Uniforms(k1: k1, k2: k2, sbs: sbs,
                          aspect: Float((size.width / 2) / size.height))

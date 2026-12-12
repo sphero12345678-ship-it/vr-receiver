@@ -17,7 +17,7 @@ final class Decoder {
             allocator: nil, formatDescription: fmt, decoderSpecification: nil,
             imageBufferAttributes: attrs as CFDictionary,
             outputCallback: nil, decompressionSessionOut: &s)
-        guard st == noErr, let s else { print("VT create fallo: \(st)"); return }
+        guard st == noErr, let s else { Debug.shared.note("VTcreate=\(st)"); return }
         VTSessionSetProperty(s, key: kVTDecompressionPropertyKey_RealTime, value: kCFBooleanTrue)
         session = s
     }
@@ -33,7 +33,7 @@ final class Decoder {
             flags: [._EnableAsynchronousDecompression],
             infoFlagsOut: nil
         ) { [weak self] status, _, image, _, _ in
-            if status == noErr, let image { self?.onFrame?(image) }
+            if status == noErr, let image { Debug.shared.inc("dec"); self?.onFrame?(image) } else { Debug.shared.note("dec=\(status)") }
         }
     }
 }
