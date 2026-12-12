@@ -1,7 +1,10 @@
 import MetalKit
 import CoreVideo
 
-struct Uniforms { var k1: Float; var k2: Float; var sbs: Float; var aspect: Float }
+struct Uniforms {
+    var k1: Float; var k2: Float; var sbs: Float; var aspect: Float
+    var shift: Float; var zoom: Float; var party: Float; var time: Float
+}
 
 final class Renderer: NSObject, MTKViewDelegate {
     let device = MTLCreateSystemDefaultDevice()!
@@ -10,10 +13,6 @@ final class Renderer: NSObject, MTKViewDelegate {
     private var cache: CVMetalTextureCache!
     private let lock = NSLock()
     private var latest: CVPixelBuffer?
-
-    var k1: Float = 0.22
-    var k2: Float = 0.10
-    var sbs: Float = 0      // 1 cuando el video ya viene lado a lado
 
     override init() {
         queue = device.makeCommandQueue()!
@@ -53,11 +52,19 @@ final class Renderer: NSObject, MTKViewDelegate {
               let (cRef, cTex) = texture(pb, 1, .rg8Unorm),
               let cmd = queue.makeCommandBuffer(),
               let enc = cmd.makeRenderCommandEncoder(descriptor: pass) else { return }
-
         Debug.shared.inc("drawn")
+
+        let s = Settings.shared
+        let now = Date()
         let size = view.drawableSize
-        var u = Uniforms(k1: k1, k2: k2, sbs: sbs,
-                         aspect: Float((size.width / 2) / size.height))
+        var u = Uniforms(
+            k1: Float(s.k1), k2: Float(s.k2),
+            sbs: s.sideBySide ? 1 : 0,
+            aspect: Float((size.width / 2) / size.height),
+            shift: Float(s.shift), zoom: Float(s.zoom),
+            party: now < s.partyUntil ? 1 : 0,
+            time: Float(now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000)))
+
         enc.setRenderPipelineState(pipeline)
         enc.setFragmentTexture(yTex, index: 0)
         enc.setFragmentTexture(cTex, index: 1)

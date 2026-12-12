@@ -5,17 +5,28 @@ import Network
 // seq(UInt32) + timestamp(Double) + px,py,pz + qx,qy,qz,qw (7 Float)
 final class PoseSender: NSObject, ARSessionDelegate {
     private let session = ARSession()
-    private let conn: NWConnection
+    private var conn: NWConnection
+    private let lock = NSLock()
     private var seq: UInt32 = 0
 
-    init(host: String, port: UInt16 = 5001) {
-        conn = NWConnection(host: NWEndpoint.Host(host),
-                            port: NWEndpoint.Port(rawValue: port)!,
-                            using: .udp)
+    private static func make(_ host: String) -> NWConnection {
+        let c = NWConnection(host: NWEndpoint.Host(host), port: 5001, using: .udp)
+        c.start(queue: .global(qos: .userInteractive))
+        return c
+    }
+
+    init(host: String) {
+        conn = PoseSender.make(host)
         super.init()
-        conn.start(queue: .global(qos: .userInteractive))
         session.delegate = self
         session.delegateQueue = .global(qos: .userInteractive)
+    }
+
+    func setHost(_ host: String) {
+        lock.lock()
+        conn.cancel()
+        conn = PoseSender.make(host)
+        lock.unlock()
     }
 
     func start() {
@@ -35,6 +46,8 @@ final class PoseSender: NSObject, ARSessionDelegate {
         put(p.x); put(p.y); put(p.z)
         put(q.vector.x); put(q.vector.y); put(q.vector.z); put(q.vector.w)
 
+        lock.lock()
         conn.send(content: d, completion: .idempotent)
+        lock.unlock()
     }
 }
