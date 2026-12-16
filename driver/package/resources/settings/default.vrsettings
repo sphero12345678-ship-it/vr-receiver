@@ -1,0 +1,10 @@
+{
+  "driver_vrreceiver": {
+    "enable": true
+  },
+  "steamvr": {
+    "requireHmd": false,
+    "forcedDriver": "vrreceiver",
+    "activateMultipleDrivers": true
+  }
+}

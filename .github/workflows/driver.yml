@@ -1,0 +1,14 @@
+name: driver
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S driver -B build -A x64
+      - run: cmake --build build --config Release
+      - run: cmake --install build --config Release --prefix dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: driver
+          path: dist

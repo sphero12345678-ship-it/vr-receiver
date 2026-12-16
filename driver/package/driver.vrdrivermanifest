@@ -1,0 +1,7 @@
+{
+  "alwaysActivate": true,
+  "name": "vrreceiver",
+  "directory": "",
+  "resourceOnly": false,
+  "hmd_presence": []
+}
