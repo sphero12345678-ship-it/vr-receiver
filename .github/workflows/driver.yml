@@ -1,7 +1,7 @@
 name: driver
 on: [push, workflow_dispatch]
 jobs:
-  build:
+  windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -11,4 +11,15 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: driver
+          path: dist
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S driver -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build -j
+      - run: cmake --install build --prefix dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: driver-linux
           path: dist

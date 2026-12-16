@@ -1,8 +1,20 @@
 // Driver de SteamVR: visor virtual cuya pose viene del iPhone por UDP (puerto 5001).
 #include <openvr_driver.h>
 
+#ifdef _WIN32
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#else
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <sys/time.h>
+#include <unistd.h>
+typedef int SOCKET;
+#define INVALID_SOCKET (-1)
+#define SOCKET_ERROR (-1)
+#define closesocket close
+#endif
 
 #include <atomic>
 #include <chrono>
@@ -36,8 +48,10 @@ static_assert(sizeof(PosePacket) == 40, "el paquete de pose debe medir 40 bytes"
 class PoseReceiver {
 public:
     bool Start(uint16_t port) {
+#ifdef _WIN32
         WSADATA wsa;
         if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return false;
+#endif
         m_started = true;
         m_sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
         if (m_sock == INVALID_SOCKET) return false;
@@ -50,9 +64,16 @@ public:
             m_sock = INVALID_SOCKET;
             return false;
         }
+#ifdef _WIN32
         DWORD timeoutMs = 200;
         setsockopt(m_sock, SOL_SOCKET, SO_RCVTIMEO,
                    reinterpret_cast<const char*>(&timeoutMs), sizeof(timeoutMs));
+#else
+        timeval tv;
+        tv.tv_sec = 0;
+        tv.tv_usec = 200000;
+        setsockopt(m_sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+#endif
         m_run = true;
         m_thread = std::thread([this]() { Loop(); });
         return true;
@@ -62,7 +83,10 @@ public:
         m_run = false;
         if (m_thread.joinable()) m_thread.join();
         if (m_sock != INVALID_SOCKET) { closesocket(m_sock); m_sock = INVALID_SOCKET; }
-        if (m_started) { WSACleanup(); m_started = false; }
+#ifdef _WIN32
+        if (m_started) WSACleanup();
+#endif
+        m_started = false;
     }
 
     // false si nunca llego nada; age = segundos desde el ultimo paquete
@@ -248,7 +272,13 @@ private:
 
 static Provider g_provider;
 
-extern "C" __declspec(dllexport) void* HmdDriverFactory(const char* name, int* returnCode) {
+#ifdef _WIN32
+#define VRR_EXPORT extern "C" __declspec(dllexport)
+#else
+#define VRR_EXPORT extern "C" __attribute__((visibility("default")))
+#endif
+
+VRR_EXPORT void* HmdDriverFactory(const char* name, int* returnCode) {
     if (std::strcmp(IServerTrackedDeviceProvider_Version, name) == 0) return &g_provider;
     if (returnCode) *returnCode = VRInitError_Init_InterfaceNotFound;
     return nullptr;

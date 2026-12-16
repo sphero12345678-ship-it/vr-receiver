@@ -1,2 +1,5 @@
 *.ipa
 ipa/
+dist/
+dist-linux/
+build-linux/
