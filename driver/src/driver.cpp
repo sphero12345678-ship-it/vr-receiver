@@ -108,7 +108,7 @@ public:
     EVRInitError Activate(uint32_t id) override {
         m_id = id;
         PropertyContainerHandle_t c = VRProperties()->TrackedDeviceToPropertyContainer(id);
-        IVRProperties* p = VRProperties();
+        auto* p = VRProperties();
         p->SetStringProperty(c, Prop_TrackingSystemName_String, "vrreceiver");
         p->SetStringProperty(c, Prop_ModelNumber_String, "VRReceiver HMD");
         p->SetStringProperty(c, Prop_SerialNumber_String, "VRRECEIVER-HMD-001");
